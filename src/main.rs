@@ -132,17 +132,16 @@ fn translate(input: &str, output: Output) -> Result<String, String> {
     let palette = palette(stdout().is_terminal());
     let mut out = String::new();
     for item in &parsed {
-        let rust = to_rust(&item.decl);
         match output {
             Output::Short => out += &(to_english(&item.decl) + "\n"),
             Output::Rust => {
-                let rust = rust.map_err(|why| format!("error: {why}\n"))?;
+                let rust = to_rust(&item.decl).map_err(|why| format!("error: {why}\n"))?;
                 out += &(rust.code + "\n");
             }
             Output::Full => {
                 out += &format!("\n{}\n", diagram(&source, item, palette));
                 let label = palette.paint("2", "Rust");
-                out += &match rust {
+                out += &match to_rust(&item.decl) {
                     Ok(rust) => {
                         let note = rust.note.map(|n| format!("        {n}\n")).unwrap_or_default();
                         format!("  {label}  {}\n{note}", rust.code)
