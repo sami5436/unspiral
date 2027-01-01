@@ -22,12 +22,16 @@ pub fn to_rust(decl: &Decl) -> Result<RustDecl, &'static str> {
         }
         ([Layer::Function(params), rest @ ..], _, Some(name)) => {
             let signature = signature(params, rest, base, &name)?;
-            format!("unsafe extern \"C\" {{ {signature}; }}")
+            format!("unsafe extern \"C\" {{ {}{signature}; }}", link_name(decl, &name))
         }
         (_, Some(Storage::Typedef), Some(name)) => format!("type {name} = {};", ty(layers, base)?),
         (_, Some(Storage::Extern), Some(name)) => {
             let mutability = if is_const(layers, base) { "" } else { "mut " };
-            format!("unsafe extern \"C\" {{ static {mutability}{name}: {}; }}", ty(layers, base)?)
+            format!(
+                "unsafe extern \"C\" {{ {}static {mutability}{name}: {}; }}",
+                link_name(decl, &name),
+                ty(layers, base)?
+            )
         }
         (_, _, Some(name)) => format!("{name}: {}", ty(layers, base)?),
         (_, _, None) => ty(layers, base)?,
@@ -190,6 +194,16 @@ fn array_size(size: &str) -> Result<String, &'static str> {
 }
 
 const SIZE: &str = "this array size is a C expression, so it needs translating by hand";
+
+/// Keeps the C symbol when Rust forced the item to take another name.
+fn link_name(decl: &Decl, rust_name: &str) -> String {
+    match &decl.name {
+        Some(name) if rust_name.trim_start_matches("r#") != name => {
+            format!("#[link_name = \"{name}\"] ")
+        }
+        _ => String::new(),
+    }
+}
 
 fn identifier(name: &str) -> String {
     match name {
