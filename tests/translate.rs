@@ -128,6 +128,8 @@ fn errors_point_at_the_problem() {
         ("int x[3](int)", "(int)", "an array cannot hold functions"),
         ("int x[2][]", "[]", "only the first dimension of an array can be left empty"),
         ("int x[-1]", "[-1]", "an array size cannot be negative"),
+        ("int x[- 1]", "[- 1]", "an array size cannot be negative"),
+        ("int f(int a[static -1])", "[static -1]", "an array size cannot be negative"),
         ("int f(int a[static])", "[static]", "`static` needs a size after it"),
         ("int f(int x, int x)", "int x", "two parameters have the same name"),
         ("struct int *p", "int", "expected a name after `struct`, found `int`"),

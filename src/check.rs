@@ -60,7 +60,9 @@ pub(crate) fn check(
         if special.contains(&"static") && size.split_whitespace().all(is_special) {
             return Err(Error::new(span.clone(), "`static` needs a size after it"));
         }
-        if size.strip_prefix('-').is_some_and(|n| n.bytes().all(|b| b.is_ascii_digit())) {
+        let bound: String = size.split_whitespace().skip_while(|w| is_special(w)).collect();
+        let negated = bound.strip_prefix('-').unwrap_or_default();
+        if !negated.is_empty() && negated.bytes().all(|b| b.is_ascii_digit()) {
             return Err(Error::new(span.clone(), "an array size cannot be negative"));
         }
         if size == "*" && !matches!(place, Place::Param) {
