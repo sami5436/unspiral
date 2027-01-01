@@ -418,9 +418,6 @@ fn is_unsupported(word: &str) -> bool {
             | "_BitInt"
             | "__attribute__"
             | "__declspec"
-            | "class"
-            | "template"
-            | "virtual"
     )
 }
 
@@ -446,6 +443,9 @@ pub(crate) fn is_reserved(word: &str) -> bool {
                 | "break"
                 | "continue"
                 | "goto"
+                | "_Generic"
+                | "_Static_assert"
+                | "_Alignof"
         )
 }
 

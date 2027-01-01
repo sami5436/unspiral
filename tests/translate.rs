@@ -47,6 +47,7 @@ fn c_to_english() {
             "signal is a function taking (sig as int, func as a pointer to a function taking (int) and returning void) \
              and returning a pointer to a function taking (int) and returning void",
         ),
+        ("struct class virtual", "virtual is a struct class"),
         ("int is(void)", "is is a function taking no arguments and returning an int"),
         ("extern void x", "extern x is void"),
         ("int f(size_t)", "f is a function taking (size_t) and returning an int"),
@@ -129,6 +130,7 @@ fn errors_point_at_the_problem() {
         ("int f(int a[static])", "[static]", "`static` needs a size after it"),
         ("int f(int x, int x)", "int x", "two parameters have the same name"),
         ("struct int *p", "int", "expected a name after `struct`, found `int`"),
+        ("struct _Generic x", "_Generic", "expected a name after `struct`, found `_Generic`"),
         ("void x", "void", "a variable cannot be void"),
         ("int x = 3", "=", "expected the end, found `=`"),
         ("int &x", "&", "expected the end, found `&`"),
