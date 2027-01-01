@@ -4,7 +4,7 @@ use crate::check::{Place, check};
 use crate::ctype::*;
 use crate::lex::{Error, Span, Tok, Token, lex};
 
-const MAX_DEPTH: usize = 128;
+const MAX_DEPTH: usize = 64;
 
 /// A declaration plus the source text each part came from.
 #[derive(Debug, Clone, PartialEq, Eq)]

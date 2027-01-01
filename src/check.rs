@@ -3,6 +3,9 @@
 use crate::ctype::{Base, BaseName, Layer, Storage};
 use crate::lex::{Error, Span};
 
+/// Every translation recurses once per layer, so this bounds the stack.
+const MAX_LAYERS: usize = 64;
+
 pub(crate) enum Place {
     TopLevel { storage: Option<Storage>, named: bool },
     Param,
@@ -16,6 +19,9 @@ pub(crate) fn check(
     base_span: &Span,
     place: &Place,
 ) -> Result<(), Error> {
+    if let Some(span) = spans.get(MAX_LAYERS) {
+        return Err(Error::new(span.clone(), "this is nested too deeply"));
+    }
     for (pair, span) in layers.windows(2).zip(spans.iter().skip(1)) {
         let (message, help) = match (&pair[0], &pair[1]) {
             (Layer::Function(_), Layer::Array(_)) => (
