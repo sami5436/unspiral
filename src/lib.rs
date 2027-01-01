@@ -3,6 +3,8 @@
 mod check;
 mod ctype;
 mod lex;
+mod parse;
 
 pub use ctype::{Base, BaseName, Decl, Layer, Param, Params, Prim, Quals, Storage, Tag, Type};
 pub use lex::{Error, Span};
+pub use parse::{Parsed, parse_c};
