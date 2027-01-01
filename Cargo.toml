@@ -1,0 +1,10 @@
+[package]
+name = "unspiral"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+description = "Untangle C declarations: see how to read them, in English and in Rust, and write them from English"
+license = "MIT OR Apache-2.0"
+keywords = ["cdecl", "c", "ffi", "declaration", "cli"]
+categories = ["command-line-utilities", "development-tools::ffi"]
+exclude = ["/demo", "/.github"]
