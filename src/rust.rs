@@ -47,13 +47,7 @@ fn ty(layers: &[Layer], base: &Base) -> Result<String, &'static str> {
             if quals.is_atomic {
                 return Err(ATOMIC);
             }
-            if let Some((Layer::Function(params), rest)) = rest.split_first() {
-                let signature = signature(params, rest, base, "")?;
-                // C function pointers can be null. Rust ones cannot, so Option supplies it.
-                return Ok(format!("Option<unsafe extern \"C\" {signature}>"));
-            }
-            let kind = if is_const(rest, base) { "const" } else { "mut" };
-            Ok(format!("*{kind} {}", ty(rest, base)?))
+            pointer_to(rest, base)
         }
         Layer::Array(size) => {
             let size = size.as_deref().ok_or("Rust has no array of unknown size")?;
@@ -61,6 +55,16 @@ fn ty(layers: &[Layer], base: &Base) -> Result<String, &'static str> {
         }
         Layer::Function(_) => Err("Rust only has pointers to functions, not function types"),
     }
+}
+
+fn pointer_to(layers: &[Layer], base: &Base) -> Result<String, &'static str> {
+    if let Some((Layer::Function(params), returns)) = layers.split_first() {
+        let signature = signature(params, returns, base, "")?;
+        // C function pointers can be null. Rust ones cannot, so Option supplies it.
+        return Ok(format!("Option<unsafe extern \"C\" {signature}>"));
+    }
+    let kind = if is_const(layers, base) { "const" } else { "mut" };
+    Ok(format!("*{kind} {}", ty(layers, base)?))
 }
 
 fn signature(
@@ -94,17 +98,11 @@ fn signature(
 
 /// C quietly turns array and function parameters into pointers.
 fn param_ty(param: &Type) -> Result<String, &'static str> {
-    let adjusted: Vec<Layer> = match param.layers.split_first() {
-        Some((Layer::Array(_), rest)) => {
-            [Layer::Pointer(Quals::default())].into_iter().chain(rest.iter().cloned()).collect()
-        }
-        Some((Layer::Function(_), _)) => [Layer::Pointer(Quals::default())]
-            .into_iter()
-            .chain(param.layers.iter().cloned())
-            .collect(),
-        _ => return ty(&param.layers, &param.base),
-    };
-    ty(&adjusted, &param.base)
+    match param.layers.split_first() {
+        Some((Layer::Array(_), element)) => pointer_to(element, &param.base),
+        Some((Layer::Function(_), _)) => pointer_to(&param.layers, &param.base),
+        _ => ty(&param.layers, &param.base),
+    }
 }
 
 /// Whether the value these layers describe is const. An array is as const as its elements.
