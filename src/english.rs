@@ -115,7 +115,9 @@ pub fn looks_like_english(src: &str) -> bool {
     let start =
         (0..3).find(|i| !matches!(word(*i), Some("static" | "extern" | "inline" | "register")));
     let named = start.is_some_and(|i| {
-        word(i).is_some() && matches!(word(i + 1), Some("is" | "as")) && tokens.len() > i + 2
+        word(i).is_some_and(|name| !is_reserved(name))
+            && matches!(word(i + 1), Some("is" | "as"))
+            && word(i + 2).is_some()
     });
     word(0) == Some("declare")
         || named
@@ -128,11 +130,6 @@ pub fn looks_like_english(src: &str) -> bool {
 /// Also reads the classic form, `declare x as array 3 of pointer to char`.
 pub fn parse_english(src: &str) -> Result<Decl, Error> {
     let mut p = Parser::new(src)?;
-    for (tok, _) in &mut p.tokens {
-        if let Tok::Word(word) = tok {
-            *word = singular(word);
-        }
-    }
     p.eat_word("declare");
 
     let mut storage = None;
@@ -181,6 +178,17 @@ impl Parser<'_> {
         hit
     }
 
+    /// Lets a base type be plural, as in `3 ints` or `3 unsigned longs`.
+    fn singular_base(&mut self) {
+        for (tok, _) in &mut self.tokens[self.at..] {
+            let Tok::Word(word) = tok else { return };
+            *word = singular(word);
+            if !is_reserved(word) {
+                return;
+            }
+        }
+    }
+
     fn expect_word(&mut self, word: &str) -> Result<(), Error> {
         if self.eat_word(word) {
             Ok(())
@@ -220,6 +228,7 @@ impl Parser<'_> {
                 layers.push(layer);
                 spans.push(start..p.tokens[p.at - 1].1.end);
             }
+            p.singular_base();
             let specs = p.specifiers()?;
             if let Some(span) = specs.storage_spans.first() {
                 return Err(Error::new(
@@ -241,20 +250,25 @@ impl Parser<'_> {
         {
             self.bump();
         }
-        if self.eat_word("pointer") {
-            self.expect_word("to")?;
-            return Ok(Some(Layer::Pointer(quals)));
-        }
         let is_qualified = self.at != start;
-        match self.peek() {
-            Some(Tok::Word("array" | "function")) if is_qualified => {
+        let noun = match self.peek() {
+            Some(Tok::Word(word)) => singular(word),
+            _ => "",
+        };
+        match noun {
+            "pointer" => {
+                self.bump();
+                self.expect_word("to")?;
+                Ok(Some(Layer::Pointer(quals)))
+            }
+            "array" | "function" if is_qualified => {
                 Err(self.unexpected("only a pointer or a base type can be qualified"))
             }
-            Some(Tok::Word("array")) => {
+            "array" => {
                 self.bump();
                 self.english_array().map(Some)
             }
-            Some(Tok::Word("function")) => {
+            "function" => {
                 self.bump();
                 let params = self.nested(Self::english_params)?;
                 self.eat_word("and");
