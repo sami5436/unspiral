@@ -73,19 +73,20 @@ fn signature(
     base: &Base,
     name: &str,
 ) -> Result<String, &'static str> {
+    let Params::List { params, variadic } = params else {
+        return Err("`()` does not say what the arguments are. Write `(void)` if there are none");
+    };
     let mut items = Vec::new();
-    if let Params::List { params, variadic } = params {
-        for param in params {
-            let ty = param_ty(&param.ty)?;
-            items.push(match &param.name {
-                Some(name) => format!("{}: {ty}", identifier(name)),
-                None if name.is_empty() => ty,
-                None => format!("_: {ty}"),
-            });
-        }
-        if *variadic {
-            items.push("...".into());
-        }
+    for param in params {
+        let ty = param_ty(&param.ty)?;
+        items.push(match &param.name {
+            Some(name) => format!("{}: {ty}", identifier(name)),
+            None if name.is_empty() => ty,
+            None => format!("_: {ty}"),
+        });
+    }
+    if *variadic {
+        items.push("...".into());
     }
     let arrow = if returns.is_empty() && base.is_void() {
         String::new()
