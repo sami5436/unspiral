@@ -47,6 +47,7 @@ fn c_to_english() {
             "signal is a function taking (sig as int, func as a pointer to a function taking (int) and returning void) \
              and returning a pointer to a function taking (int) and returning void",
         ),
+        ("int is(void)", "is is a function taking no arguments and returning an int"),
         ("extern void x", "extern x is void"),
         ("int f(size_t)", "f is a function taking (size_t) and returning an int"),
         (
@@ -71,6 +72,7 @@ fn english_to_c() {
             "cmp is an alias for a pointer to a function taking (int) and returning a bool",
             "typedef bool (*cmp)(int)",
         ),
+        ("pointers is an array of 3 unsigned ints", "unsigned int pointers[3]"),
         ("a pointer to an array of 3 int", "int (*)[3]"),
         ("static x is a const pointer to const char", "static const char *const x"),
     ] {
@@ -89,6 +91,13 @@ fn c_to_rust() {
         ("char *const p", "p: *mut c_char"),
         ("char *const *p", "p: *const *mut c_char"),
         ("const int (*p)[3]", "p: *const [c_int; 3]"),
+        ("int (*p)[3]", "p: *mut [c_int; 3]"),
+        ("int f(const int m[][3])", "unsafe extern \"C\" { fn f(m: *const [c_int; 3]) -> c_int; }"),
+        ("void self(void)", "unsafe extern \"C\" { #[link_name = \"self\"] fn self_(); }"),
+        (
+            "int f()",
+            "none: `()` does not say what the arguments are. Write `(void)` if there are none",
+        ),
         ("int x[010]", "x: [c_int; 8]"),
         ("int x[0x10UL]", "x: [c_int; 16]"),
         ("int (*type)(size_t n)", "r#type: Option<unsafe extern \"C\" fn(n: usize) -> c_int>"),
@@ -116,6 +125,10 @@ fn errors_point_at_the_problem() {
         ("int f(int)[3]", "[3]", "a function cannot return an array"),
         ("int x[3](int)", "(int)", "an array cannot hold functions"),
         ("int x[2][]", "[]", "only the first dimension of an array can be left empty"),
+        ("int x[-1]", "[-1]", "an array size cannot be negative"),
+        ("int f(int a[static])", "[static]", "`static` needs a size after it"),
+        ("int f(int x, int x)", "int x", "two parameters have the same name"),
+        ("struct int *p", "int", "expected a name after `struct`, found `int`"),
         ("void x", "void", "a variable cannot be void"),
         ("int x = 3", "=", "expected the end, found `=`"),
         ("int &x", "&", "expected the end, found `&`"),
@@ -135,7 +148,21 @@ fn hostile_nesting_is_an_error() {
         "(".repeat(50_000),
         format!("int {}x", "*".repeat(50_000)),
         "int x".to_string() + &"(int".repeat(50_000),
+        "int x".to_string() + &"[1]".repeat(50_000),
     ] {
         assert!(parse_c(&c).is_err());
     }
+    let english = "x is ".to_string() + &"a pointer to ".repeat(50_000) + "int";
+    assert!(parse_english(&english).is_err());
+}
+
+#[test]
+fn the_deepest_allowed_type_translates() {
+    let mut c = "int".to_string();
+    while let Ok(parsed) = parse_c(&format!("int (*x{})({c})", "[1]".repeat(60))) {
+        to_english(&parsed[0].decl);
+        to_rust(&parsed[0].decl).unwrap();
+        c = parsed[0].decl.to_c().replace('x', "");
+    }
+    assert!(c.len() > 1_000);
 }
