@@ -2,9 +2,11 @@
 
 mod check;
 mod ctype;
+mod english;
 mod lex;
 mod parse;
 
 pub use ctype::{Base, BaseName, Decl, Layer, Param, Params, Prim, Quals, Storage, Tag, Type};
+pub use english::{looks_like_english, parse_english, to_english};
 pub use lex::{Error, Span};
 pub use parse::{Parsed, parse_c};
