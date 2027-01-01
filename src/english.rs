@@ -311,31 +311,12 @@ impl Parser<'_> {
             self.expect_word("arguments")?;
             return Ok(Params::Unspecified);
         }
-        if !self.eat('(') {
+        if self.peek() != Some(Tok::Punct('(')) {
             return Ok(Params::Unspecified);
         }
-        let mut params = Vec::new();
-        let mut variadic = false;
-        if self.eat(')') {
-            return Ok(Params::Unspecified);
-        }
-        if self.peek() == Some(Tok::Word("void")) && self.peek_at(1) == Some(Tok::Punct(')')) {
-            self.bump();
-        } else {
-            loop {
-                if self.peek() == Some(Tok::Ellipsis) {
-                    self.bump();
-                    variadic = true;
-                    break;
-                }
-                let name = self.name_before_is()?;
-                params.push(Param { name, ty: self.english_type(&Place::Param)? });
-                if !self.eat(',') {
-                    break;
-                }
-            }
-        }
-        self.expect(')')?;
-        Ok(Params::List { params, variadic })
+        self.param_list(|p| {
+            let name = p.name_before_is()?;
+            Ok(Param { name, ty: p.english_type(&Place::Param)? })
+        })
     }
 }

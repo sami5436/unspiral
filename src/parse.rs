@@ -277,7 +277,9 @@ impl<'a> Parser<'a> {
             let start = self.here().start;
             let layer = match self.peek() {
                 Some(Tok::Punct('[')) => self.array()?,
-                Some(Tok::Punct('(')) => Layer::Function(self.nested(Self::params)?),
+                Some(Tok::Punct('(')) => {
+                    Layer::Function(self.nested(|p| p.param_list(Self::param))?)
+                }
                 _ => return Ok(out),
             };
             out.layers.push(layer);
@@ -322,12 +324,16 @@ impl<'a> Parser<'a> {
         Err(Error::new(open, "this `[` is never closed"))
     }
 
-    fn params(&mut self) -> Result<Params, Error> {
+    /// Reads `(...)`, leaving the syntax of each parameter to `param`.
+    pub(crate) fn param_list(
+        &mut self,
+        param: impl Fn(&mut Self) -> Result<Param, Error>,
+    ) -> Result<Params, Error> {
         self.expect('(')?;
         if self.eat(')') {
             return Ok(Params::Unspecified);
         }
-        let mut params = Vec::new();
+        let mut params: Vec<Param> = Vec::new();
         let mut variadic = false;
         if self.peek() == Some(Tok::Word("void")) && self.peek_at(1) == Some(Tok::Punct(')')) {
             self.bump();
@@ -338,7 +344,13 @@ impl<'a> Parser<'a> {
                     variadic = true;
                     break;
                 }
-                params.push(self.param()?);
+                let start = self.here().start;
+                let next = param(self)?;
+                if next.name.is_some() && params.iter().any(|p| p.name == next.name) {
+                    let span = start..self.tokens[self.at - 1].1.end;
+                    return Err(Error::new(span, "two parameters have the same name"));
+                }
+                params.push(next);
                 if !self.eat(',') {
                     break;
                 }
