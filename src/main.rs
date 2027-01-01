@@ -172,7 +172,14 @@ fn quiz(palette: Palette) -> ExitCode {
         }
         let picked = loop {
             emit("\n  1 to 4, or q to stop: ");
-            let Some(Ok(line)) = lines.next() else { break None };
+            let line = match lines.next() {
+                None => break None,
+                Some(Ok(line)) => line,
+                Some(Err(error)) => {
+                    eprintln!("error: {error}");
+                    return ExitCode::FAILURE;
+                }
+            };
             match line.trim() {
                 "q" => break None,
                 line => {
