@@ -73,6 +73,7 @@ fn english_to_c() {
             "cmp is an alias for a pointer to a function taking (int) and returning a bool",
             "typedef bool (*cmp)(int)",
         ),
+        ("x is a struct pointers", "struct pointers x"),
         ("pointers is an array of 3 unsigned ints", "unsigned int pointers[3]"),
         ("a pointer to an array of 3 int", "int (*)[3]"),
         ("static x is a const pointer to const char", "static const char *const x"),

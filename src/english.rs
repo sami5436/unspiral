@@ -182,6 +182,9 @@ impl Parser<'_> {
     fn singular_base(&mut self) {
         for (tok, _) in &mut self.tokens[self.at..] {
             let Tok::Word(word) = tok else { return };
+            if Tag::from_word(word).is_some() {
+                return;
+            }
             *word = singular(word);
             if !is_reserved(word) {
                 return;
