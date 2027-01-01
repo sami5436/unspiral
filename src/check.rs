@@ -49,14 +49,19 @@ pub(crate) fn check(
 
     for (i, (layer, span)) in layers.iter().zip(spans).enumerate() {
         let Layer::Array(Some(size)) = layer else { continue };
-        let first = size.split(|c: char| !c.is_alphanumeric() && c != '_').next();
-        let param_only =
-            size == "*" || matches!(first, Some("static" | "const" | "volatile" | "restrict"));
-        if param_only && !(matches!(place, Place::Param) && i == 0) && size != "*" {
+        let is_special = |w: &str| matches!(w, "static" | "const" | "volatile" | "restrict");
+        let special: Vec<&str> = size.split_whitespace().take_while(|w| is_special(w)).collect();
+        if !special.is_empty() && !(matches!(place, Place::Param) && i == 0) {
             return Err(Error::new(
                 span.clone(),
                 "`static` and qualifiers in `[]` only work in a parameter's first dimension",
             ));
+        }
+        if special.contains(&"static") && size.split_whitespace().all(is_special) {
+            return Err(Error::new(span.clone(), "`static` needs a size after it"));
+        }
+        if size.strip_prefix('-').is_some_and(|n| n.bytes().all(|b| b.is_ascii_digit())) {
+            return Err(Error::new(span.clone(), "an array size cannot be negative"));
         }
         if size == "*" && !matches!(place, Place::Param) {
             return Err(Error::new(span.clone(), "`[*]` only works in a parameter"));

@@ -200,8 +200,9 @@ impl<'a> Parser<'a> {
                     return Err(Error::new(span, "this already has a type"));
                 }
                 self.bump_into(&mut base_spans);
-                let Some(Tok::Word(tag_name)) = self.peek() else {
-                    return Err(self.unexpected(&format!("expected a name after `{word}`")));
+                let tag_name = match self.peek() {
+                    Some(Tok::Word(tag_name)) if !is_reserved(tag_name) => tag_name,
+                    _ => return Err(self.unexpected(&format!("expected a name after `{word}`"))),
                 };
                 self.bump_into(&mut base_spans);
                 name = Some(BaseName::Tagged(tag, tag_name.into()));
@@ -431,7 +432,20 @@ pub(crate) fn is_reserved(word: &str) -> bool {
         || Tag::from_word(word).is_some()
         || matches!(
             word,
-            "inline" | "sizeof" | "return" | "if" | "else" | "for" | "while" | "do" | "switch"
+            "inline"
+                | "sizeof"
+                | "return"
+                | "if"
+                | "else"
+                | "for"
+                | "while"
+                | "do"
+                | "switch"
+                | "case"
+                | "default"
+                | "break"
+                | "continue"
+                | "goto"
         )
 }
 
